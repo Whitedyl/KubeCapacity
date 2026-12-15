@@ -29,3 +29,12 @@
 
 en:
   hello: "Hello world"
+  activerecord:
+    attributes:
+      sizing_scenario:
+        replica_count: "Number of replicas"
+        cpu_request_millicores: "CPU request per replica (millicores)"
+        memory_request_megabytes: "Memory request per replica (MB)"
+        node_cpu_millicores: "Node CPU capacity (millicores)"
+        node_memory_megabytes: "Node memory capacity (MB)"
+        system_reserved_percentage: "System reservation (%)"
