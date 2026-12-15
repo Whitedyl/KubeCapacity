@@ -6,7 +6,8 @@ on:
     branches: [ master ]
 
 jobs:
-  scan_ruby:
+  test:
+    name: Tests (Rails and calculator)
     runs-on: ubuntu-latest
 
     steps:
@@ -18,31 +19,18 @@ jobs:
         with:
           bundler-cache: true
 
-      - name: Scan for common Rails security vulnerabilities using static analysis
-        run: bin/brakeman --no-pager
-      
-      - name: Scan for known security vulnerabilities in gems used
-        run: bin/bundler-audit
-      
-  scan_js:
-    runs-on: ubuntu-latest
+      - name: Run Rails tests
+        run: bin/rails test
 
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
+      - name: Run calculator gem tests
+        run: bundle exec ruby components/kube_capacity_calculator/test/calculator_test.rb
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          bundler-cache: true
-
-      - name: Scan for security vulnerabilities in JavaScript dependencies
-        run: bin/importmap audit
-
-  lint:
+  quality:
+    name: Lint and security
     runs-on: ubuntu-latest
     env:
       RUBOCOP_CACHE_ROOT: tmp/rubocop
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -64,4 +52,24 @@ jobs:
 
       - name: Lint code for consistent style
         run: bin/rubocop -f github
+
+      - name: Scan for common Rails security vulnerabilities
+        run: bin/brakeman --no-pager
+
+      - name: Scan Ruby dependencies for known vulnerabilities
+        run: bin/bundler-audit
+
+      - name: Scan JavaScript dependencies for known vulnerabilities
+        run: bin/importmap audit
+
+  build:
+    name: Docker image build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Build production Docker image
+        run: docker build --tag kubecapacity:ci .
 

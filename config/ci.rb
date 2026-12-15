@@ -3,6 +3,9 @@
 CI.run do
   step "Setup", "bin/setup --skip-server"
 
+  step "Test: Rails", "bin/rails test"
+  step "Test: capacity calculator gem", "bundle exec ruby components/kube_capacity_calculator/test/calculator_test.rb"
+
   step "Style: Ruby", "bin/rubocop"
 
   step "Security: Gem audit", "bin/bundler-audit"
