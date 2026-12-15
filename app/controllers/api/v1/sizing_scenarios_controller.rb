@@ -1,6 +1,13 @@
 class Api::V1::SizingScenariosController < ApplicationController
+  rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
+
+  def index
+    scenarios = current_user.sizing_scenarios
+    render json: scenarios.map { |scenario| scenario_response(scenario) }
+  end
+
   def create
-    scenario = SizingScenario.new(sizing_scenario_params)
+    scenario = current_user.sizing_scenarios.new(sizing_scenario_params)
 
     if scenario.save
       render json: scenario_response(scenario), status: :created
@@ -10,8 +17,25 @@ class Api::V1::SizingScenariosController < ApplicationController
   end
 
   def show
-    scenario = SizingScenario.find(params[:id])
+    scenario = current_user.sizing_scenarios.find(params[:id])
     render json: scenario_response(scenario)
+  end
+
+  def update
+    scenario = current_user.sizing_scenarios.find(params[:id])
+
+    if scenario.update(sizing_scenario_params)
+      render json: scenario_response(scenario)
+    else
+      render json: { errors: scenario.errors.full_messages }, status: :unprocessable_entity
+    end
+  end
+
+  def destroy
+    scenario = current_user.sizing_scenarios.find(params[:id])
+    scenario.destroy!
+
+    head :no_content
   end
 
   private
@@ -28,17 +52,33 @@ class Api::V1::SizingScenariosController < ApplicationController
     )
   end
 
+  def request_authentication
+    render json: { errors: [ "Authentication required." ] }, status: :unauthorized
+  end
+
+  def render_not_found
+    render json: { errors: [ "Sizing scenario not found." ] }, status: :not_found
+  end
+
   def scenario_response(scenario)
-    {
+    response = {
       id: scenario.id,
       name: scenario.name,
       inputs: scenario.attributes.except(
         "id",
         "name",
+        "user_id",
         "created_at",
         "updated_at"
-      ),
-      calculation: SizingCalculator.new(scenario).call
+      )
     }
+
+    if scenario.valid?
+      response[:calculation] = SizingCalculator.new(scenario).call
+    else
+      response[:errors] = scenario.errors.full_messages
+    end
+
+    response
   end
 end

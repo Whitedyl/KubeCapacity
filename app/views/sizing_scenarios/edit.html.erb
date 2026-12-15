@@ -1,0 +1,14 @@
+<% content_for :title, "Edit #{@scenario.name} | KubeCapacity" %>
+
+<main class="page-content">
+  <p><%= link_to "← Back to scenario", sizing_scenario_path(@scenario), class: "text-link" %></p>
+
+  <header class="page-heading">
+    <h1>Edit sizing scenario</h1>
+    <p class="muted">Update the node capacity or workload details and recalculate capacity.</p>
+  </header>
+
+  <section class="panel">
+    <%= render "form", scenario: @scenario %>
+  </section>
+</main>

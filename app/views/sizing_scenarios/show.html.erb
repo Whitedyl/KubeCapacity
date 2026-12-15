@@ -1,0 +1,65 @@
+<% content_for :title, "#{@scenario.name} | KubeCapacity" %>
+
+<main class="page-content">
+  <p><%= link_to "← All scenarios", sizing_scenarios_path, class: "text-link" %></p>
+
+  <header class="page-heading">
+    <h1><%= @scenario.name %></h1>
+    <p class="muted">Capacity estimate based on the saved workload and node inputs.</p>
+    <div class="form-actions">
+      <%= link_to "Edit scenario", edit_sizing_scenario_path(@scenario), class: "button" %>
+      <%= button_to "Delete scenario", sizing_scenario_path(@scenario), method: :delete, class: "button button-danger", data: { turbo_confirm: "Delete this scenario? This cannot be undone." } %>
+    </div>
+  </header>
+
+  <% if @calculation %>
+    <section class="metric-grid" aria-label="Capacity results">
+      <div class="metric">
+        <span class="muted">Recommended nodes</span>
+        <strong><%= @calculation[:recommended_nodes] %></strong>
+      </div>
+      <div class="metric">
+        <span class="muted">Total CPU requested</span>
+        <strong><%= @calculation[:total_cpu_millicores] %>m</strong>
+      </div>
+      <div class="metric">
+        <span class="muted">Total memory requested</span>
+        <strong><%= @calculation[:total_memory_megabytes] %> MB</strong>
+      </div>
+    </section>
+  <% else %>
+    <section class="form-errors" role="alert">
+      <h2>This saved scenario no longer passes the capacity checks.</h2>
+      <p>Edit the scenario to correct its requests before calculating a node estimate.</p>
+      <ul>
+        <% @scenario.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <section class="panel">
+    <h2>Inputs</h2>
+    <p><strong>Replicas:</strong> <%= @scenario.replica_count %></p>
+    <p><strong>CPU per replica:</strong> <%= @scenario.cpu_request_millicores %>m</p>
+    <p><strong>Memory per replica:</strong> <%= @scenario.memory_request_megabytes %> MB</p>
+    <p><strong>Node CPU capacity:</strong> <%= @scenario.node_cpu_millicores %>m</p>
+    <p><strong>Node memory capacity:</strong> <%= @scenario.node_memory_megabytes %> MB</p>
+    <p><strong>System reserved:</strong> <%= @scenario.system_reserved_percentage %>%</p>
+  </section>
+
+  <% if @calculation %>
+    <section class="panel">
+      <h2>Node capacity after system reservation</h2>
+      <p><strong>Usable CPU per node:</strong> <%= @calculation[:usable_node_cpu_millicores] %>m</p>
+      <p><strong>Usable memory per node:</strong> <%= @calculation[:usable_node_memory_megabytes] %> MB</p>
+    </section>
+
+    <section class="panel">
+      <h2>Estimated utilisation across recommended nodes</h2>
+      <p><strong>CPU:</strong> <%= @calculation[:cpu_utilisation_percentage] %>%</p>
+      <p><strong>Memory:</strong> <%= @calculation[:memory_utilisation_percentage] %>%</p>
+    </section>
+  <% end %>
+</main>

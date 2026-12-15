@@ -1,0 +1,69 @@
+<%= form_with model: scenario, class: "scenario-form", data: { controller: "reservation-preview" } do |form| %>
+  <% if scenario.errors.any? %>
+    <div class="form-errors" role="alert">
+      <h2><%= pluralize(scenario.errors.count, "error") %> prevented this scenario from being saved:</h2>
+      <ul>
+        <% scenario.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="form-field">
+    <%= form.label :name, "Scenario name" %>
+    <%= form.text_field :name, required: true, maxlength: 100, placeholder: "e.g. Small web application" %>
+  </div>
+
+  <fieldset class="form-section">
+    <legend>Node capacity (per node)</legend>
+    <p class="muted">Enter the total hardware capacity of one node before system reservation.</p>
+    <div class="form-grid">
+      <div class="form-field">
+        <%= form.label :node_cpu_millicores, "Total CPU on one node (millicores)" %>
+        <%= form.number_field :node_cpu_millicores, min: 1, max: SizingScenario::MAX_INTEGER, step: 1, required: true, placeholder: "e.g. 4000", data: { reservation_preview_target: "cpuCapacity", action: "input->reservation-preview#update" } %>
+      </div>
+      <div class="form-field">
+        <%= form.label :node_memory_megabytes, "Total memory on one node (MB)" %>
+        <%= form.number_field :node_memory_megabytes, min: 1, max: SizingScenario::MAX_INTEGER, step: 1, required: true, placeholder: "e.g. 8192", data: { reservation_preview_target: "memoryCapacity", action: "input->reservation-preview#update" } %>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="form-section">
+    <legend>Workload</legend>
+    <p class="muted">Enter the number of replicas and the CPU and memory requested by each one. Each replica must fit on one node after system reservation.</p>
+    <div class="form-grid">
+      <div class="form-field">
+        <%= form.label :replica_count, "Number of replicas" %>
+        <%= form.number_field :replica_count, min: 1, max: SizingScenario::MAX_INTEGER, step: 1, required: true, placeholder: "e.g. 3" %>
+      </div>
+      <div class="form-field">
+        <%= form.label :cpu_request_millicores, "CPU request per replica (millicores)" %>
+        <%= form.number_field :cpu_request_millicores, min: 1, max: SizingScenario::MAX_INTEGER, step: 1, required: true, placeholder: "e.g. 500" %>
+      </div>
+      <div class="form-field">
+        <%= form.label :memory_request_megabytes, "Memory request per replica (MB)" %>
+        <%= form.number_field :memory_request_megabytes, min: 1, max: SizingScenario::MAX_INTEGER, step: 1, required: true, placeholder: "e.g. 512" %>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="form-section">
+    <legend>System resources</legend>
+    <p class="muted">This is an editable estimate, not a value Kubernetes determines automatically. Adjust it to match the node's OS and system workload.</p>
+    <div class="form-field">
+      <%= form.label :system_reserved_percentage, "Capacity reserved for the OS and Kubernetes (%)" %>
+      <%= form.number_field :system_reserved_percentage, min: 0, max: 99, step: 1, required: true, data: { reservation_preview_target: "percentage", action: "input->reservation-preview#update" } %>
+    </div>
+    <p class="reservation-preview" aria-live="polite">
+      This reserves <strong data-reservation-preview-target="cpuReserved">—</strong> CPU and
+      <strong data-reservation-preview-target="memoryReserved">—</strong> memory per node.
+    </p>
+  </fieldset>
+
+  <div class="form-actions">
+    <%= form.submit(scenario.persisted? ? "Save changes" : "Calculate capacity", class: "button") %>
+    <%= link_to "Cancel", sizing_scenarios_path, class: "text-link" %>
+  </div>
+<% end %>

@@ -1,0 +1,14 @@
+<% content_for :title, "New scenario | KubeCapacity" %>
+
+<main class="page-content">
+  <p><%= link_to "← All scenarios", sizing_scenarios_path, class: "text-link" %></p>
+
+  <header class="page-heading">
+    <h1>New sizing scenario</h1>
+    <p class="muted">Enter one node's capacity first, then describe the workload you want it to run.</p>
+  </header>
+
+  <section class="panel">
+    <%= render "form", scenario: @scenario %>
+  </section>
+</main>

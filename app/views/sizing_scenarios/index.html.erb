@@ -1,0 +1,51 @@
+<% content_for :title, "Scenarios | KubeCapacity" %>
+
+<main class="page-content">
+  <header class="page-heading heading-row">
+    <div>
+      <h1>Capacity scenarios</h1>
+      <p class="muted">Review saved workload estimates and their node requirements.</p>
+    </div>
+    <%= link_to "New scenario", new_sizing_scenario_path, class: "button" %>
+  </header>
+
+  <% if @scenario_rows.empty? %>
+    <section class="panel">
+      <h2>No scenarios yet</h2>
+      <p class="muted">Create a scenario to see its capacity estimate here.</p>
+    </section>
+  <% else %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Scenario</th>
+            <th>Replicas</th>
+            <th>CPU request</th>
+            <th>Memory request</th>
+            <th>Recommended nodes</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @scenario_rows.each do |scenario, calculation| %>
+            <tr>
+              <td><%= scenario.name %></td>
+              <td><%= scenario.replica_count %></td>
+              <td><%= scenario.cpu_request_millicores %>m per replica</td>
+              <td><%= scenario.memory_request_megabytes %> MB per replica</td>
+              <td>
+                <% if calculation %>
+                  <%= calculation[:recommended_nodes] %>
+                <% else %>
+                  <span class="muted">Needs correction</span>
+                <% end %>
+              </td>
+              <td><%= link_to "View", sizing_scenario_path(scenario), class: "text-link" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</main>
