@@ -16,6 +16,8 @@ class SizingCalculatorTest < ActiveSupport::TestCase
 
     assert_equal 3000, result[:total_cpu_millicores]
     assert_equal 6144, result[:total_memory_megabytes]
+    assert_equal 3200.0, result[:usable_node_cpu_millicores]
+    assert_equal 6553.6, result[:usable_node_memory_megabytes]
     assert_equal 1, result[:cpu_nodes_required]
     assert_equal 1, result[:memory_nodes_required]
     assert_equal 1, result[:recommended_nodes]
@@ -39,5 +41,25 @@ class SizingCalculatorTest < ActiveSupport::TestCase
     assert_equal 3, result[:cpu_nodes_required]
     assert_equal 1, result[:memory_nodes_required]
     assert_equal 3, result[:recommended_nodes]
+  end
+
+  test "does not split a replica across nodes when estimating capacity" do
+    scenario = SizingScenario.new(
+      name: "Large replicas",
+      replica_count: 3,
+      cpu_request_millicores: 6000,
+      memory_request_megabytes: 512,
+      node_cpu_millicores: 10000,
+      node_memory_megabytes: 8192,
+      system_reserved_percentage: 0
+    )
+
+    result = SizingCalculator.new(scenario).call
+
+    assert_equal 3, result[:cpu_nodes_required]
+    assert_equal 1, result[:memory_nodes_required]
+    assert_equal 3, result[:recommended_nodes]
+    assert_equal 60.0, result[:cpu_utilisation_percentage]
+    assert_equal 6.25, result[:memory_utilisation_percentage]
   end
 end
