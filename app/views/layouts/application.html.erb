@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title><%= content_for(:title) || "Cad Project" %></title>
+    <title><%= content_for(:title) || "KubeCapacity" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="application-name" content="Cad Project">
+    <meta name="application-name" content="KubeCapacity">
     <meta name="mobile-web-app-capable" content="yes">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
@@ -24,6 +24,24 @@
   </head>
 
   <body>
+    <header class="site-header">
+      <%= link_to "KubeCapacity", root_path %>
+      <span>Kubernetes capacity planning</span>
+      <nav class="site-header-actions" aria-label="Account">
+        <% if authenticated? %>
+          <span>Signed in as <%= current_user.email_address %></span>
+          <%= button_to "Sign out", session_path, method: :delete, class: "header-button" %>
+        <% else %>
+          <%= link_to "Sign in", new_session_path %>
+          <%= link_to "Create account", new_user_path %>
+        <% end %>
+      </nav>
+    </header>
+    <% flash.each do |type, message| %>
+      <div class="flash-message flash-<%= type %>" role="<%= type.to_s == "alert" ? "alert" : "status" %>">
+        <%= message %>
+      </div>
+    <% end %>
     <%= yield %>
   </body>
 </html>

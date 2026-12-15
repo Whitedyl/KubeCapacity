@@ -1,7 +1,13 @@
 Rails.application.routes.draw do
+  resource :session, only: %i[ new create destroy ]
+  resources :passwords, only: %i[ new create edit update ], param: :token
+  resources :users, only: %i[ new create ]
+  root "sizing_scenarios#index"
+  resources :sizing_scenarios, only: %i[ index show new create edit update destroy ]
+
   namespace :api do
     namespace :v1 do
-      resources :sizing_scenarios, only: %i[ create show ]
+      resources :sizing_scenarios, only: %i[ index create show update destroy ]
     end
   end
 
