@@ -19,8 +19,11 @@ jobs:
         with:
           bundler-cache: true
 
+      - name: Prepare test database
+        run: RAILS_ENV=test ruby bin/rails db:prepare
+
       - name: Run Rails tests
-        run: bin/rails test
+        run: ruby bin/rails test
 
       - name: Run calculator gem tests
         run: bundle exec ruby components/kube_capacity_calculator/test/calculator_test.rb
@@ -51,25 +54,66 @@ jobs:
             rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-
 
       - name: Lint code for consistent style
-        run: bin/rubocop -f github
+        run: ruby bin/rubocop -f github
 
       - name: Scan for common Rails security vulnerabilities
-        run: bin/brakeman --no-pager
+        run: bundle exec brakeman --no-pager
 
       - name: Scan Ruby dependencies for known vulnerabilities
-        run: bin/bundler-audit
+        run: ruby bin/bundler-audit
 
       - name: Scan JavaScript dependencies for known vulnerabilities
-        run: bin/importmap audit
+        run: ruby bin/importmap audit
 
   build:
-    name: Docker image build
+    name: Build Docker image
+    needs: [ test, quality ]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
 
       - name: Build production Docker image
-        run: docker build --tag kubecapacity:ci .
+        run: |
+          docker build \
+            --tag kubecapacity:ci \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            .
+
+  publish:
+    name: Publish Docker image to GHCR
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [ test, quality, build ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set image name
+        run: echo "IMAGE_NAME=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: Build production Docker image
+        run: |
+          docker build \
+            --tag "$IMAGE_NAME:${GITHUB_SHA}" \
+            --tag "$IMAGE_NAME:latest" \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            .
+
+      - name: Log in to GitHub Container Registry
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Push image to GitHub Container Registry
+        run: |
+          docker push "$IMAGE_NAME:${GITHUB_SHA}"
+          docker push "$IMAGE_NAME:latest"
 
