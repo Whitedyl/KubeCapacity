@@ -58,7 +58,10 @@ RUN chmod +x bin/* && \
     sed -i 's/ruby\.exe$/ruby/' bin/*
 
 # Precompiling assets for production without requiring secret RAILS_MASTER_KEY
-RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
+# A build-only URL lets Rails load the PostgreSQL config without a live database.
+RUN SECRET_KEY_BASE_DUMMY=1 \
+    DATABASE_URL=postgresql://rails:rails@127.0.0.1:5432/kubecapacity_build \
+    ./bin/rails assets:precompile
 
 
 
